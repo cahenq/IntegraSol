@@ -5,8 +5,8 @@ from itertools import product
 import numpy as np
 import plotly.graph_objects as go
 
-AZUL = "#2463A0"
-LARANJA = "#BC5C18"
+AZUL = "#356A83"
+LARANJA = "#A5572E"
 
 
 def criar_superficie_esfera(raio):
@@ -34,12 +34,23 @@ def criar_pontos_amostragem(resultado, indices):
     pontos = resultado["discretizacao"]["pontos"].reshape(-1, 3)[indices]
     n = resultado["parametros"]["resolucao"]
     ijk = np.stack(np.unravel_index(indices, (n, n, n)), axis=-1)
+    marker = dict(size=2, color=AZUL, opacity=0.5)
+    dados = ijk
+    hover_rho = ""
+    if resultado["parametros"].get("modelo_densidade") == "linear":
+        grade = resultado["discretizacao"]
+        rho = grade["densidades"].ravel()[indices]
+        dados = np.column_stack((ijk, rho))
+        marker = dict(size=2, color=rho, colorscale="Cividis", opacity=0.85,
+                      showscale=True, colorbar=dict(title="ρ (kg/m³)", thickness=12))
+        hover_rho = "<br>ρ=%{customdata[3]:.3f} kg/m³"
     return go.Scatter3d(
-        x=pontos[:, 0], y=pontos[:, 1], z=pontos[:, 2], customdata=ijk,
-        mode="markers", marker=dict(size=2, color=AZUL, opacity=0.5),
+        x=pontos[:, 0], y=pontos[:, 1], z=pontos[:, 2], customdata=dados,
+        mode="markers", marker=marker,
         name="Pontos médios aceitos",
         hovertemplate="i=%{customdata[0]}, j=%{customdata[1]}, k=%{customdata[2]}"
-                      "<br>x=%{x:.4f} m<br>y=%{y:.4f} m<br>z=%{z:.4f} m<extra></extra>")
+                      "<br>x=%{x:.4f} m<br>y=%{y:.4f} m<br>z=%{z:.4f} m"
+                      + hover_rho + "<extra></extra>")
 
 
 def criar_marcador_centro(resultado):
@@ -98,3 +109,111 @@ def criar_visualizacao_esfera(resultado, celula, mostrar_pontos=True):
     configurar_cena(figura, p["raio"], str(tuple(p.values())))
     desenhados = (len(indices) if mostrar_pontos else 0) + 1
     return figura, desenhados
+
+
+def criar_superficie_solido(p):
+    solido = p.get("solido", "esfera")
+    if solido == "esfera":
+        return [criar_superficie_esfera(p["raio"])]
+    if solido == "cubo":
+        l = p["lado"]
+        vertices = np.asarray([(0,0,0), (l,0,0), (l,l,0), (0,l,0),
+                               (0,0,l), (l,0,l), (l,l,l), (0,l,l)])
+        faces = np.asarray([(0,2,1),(0,3,2),(4,5,6),(4,6,7),
+                            (0,1,5),(0,5,4),(1,2,6),(1,6,5),
+                            (2,3,7),(2,7,6),(3,0,4),(3,4,7)])
+        return [go.Mesh3d(x=vertices[:,0], y=vertices[:,1], z=vertices[:,2],
+                          i=faces[:,0], j=faces[:,1], k=faces[:,2],
+                          color=AZUL, opacity=0.13, name="Superfície de referência",
+                          showlegend=True, hoverinfo="skip")]
+    r, h = p["raio"], p["altura"]
+    theta, z = np.meshgrid(np.linspace(0, 2*np.pi, 60), np.linspace(0, h, 36))
+    radial = r * (1-z/h) if solido == "cone" else np.full_like(z, r)
+    def superficie(x, y, z, legenda):
+        return go.Surface(x=x, y=y, z=z, colorscale=[[0, AZUL], [1, AZUL]],
+                          showscale=False, opacity=0.13, name="Superfície de referência",
+                          showlegend=legenda, hoverinfo="skip")
+    traces = [superficie(radial*np.cos(theta), radial*np.sin(theta), z, True)]
+    t, rr = np.meshgrid(np.linspace(0, 2*np.pi, 60), np.linspace(0, r, 12))
+    traces.append(superficie(rr*np.cos(t), rr*np.sin(t), np.zeros_like(rr), False))
+    if solido == "cilindro":
+        traces.append(superficie(rr*np.cos(t), rr*np.sin(t), np.full_like(rr, h), False))
+    return traces
+
+
+def criar_visualizacao_solido(resultado, celula, mostrar_pontos=True):
+    p = resultado["parametros"]
+    if "sistema" in p:
+        return criar_visualizacao_curvilinea(resultado, celula, mostrar_pontos)
+    if p.get("solido", "esfera") == "esfera":
+        return criar_visualizacao_esfera(resultado, celula, mostrar_pontos)
+    indices = selecionar_pontos_visuais(resultado, limite=2999)
+    indices = indices[indices != celula["indice_linear"]]
+    figura = go.Figure(criar_superficie_solido(p))
+    if mostrar_pontos:
+        figura.add_trace(criar_pontos_amostragem(resultado, indices))
+    figura.add_trace(criar_marcador_centro(resultado))
+    figura.add_traces(list(criar_celula_selecionada(celula)))
+    configurar_cena(figura, 1, str(sorted(p.items())))
+    # A escala física não é deformada para preencher a cena.
+    eixos = {}
+    for eixo, (lo, hi) in zip("xyz", resultado["discretizacao"]["limites"]):
+        margem = (hi - lo) * 0.12
+        eixos[eixo + "axis"] = dict(range=[lo-margem, hi+margem])
+    figura.update_layout(scene=dict(aspectmode="data", **eixos))
+    return figura, (len(indices) if mostrar_pontos else 0) + 1
+
+
+
+def criar_celula_curvilinea(celula, parametros):
+    """Transforma as 12 arestas paramétricas em segmentos curvos amostrados."""
+    from calculo.coordenadas import cilindricas_para_cartesianas, esfericas_para_cartesianas
+
+    limites = celula["limites_parametricos"]
+    xyz = [[], [], []]
+    for eixo in range(3):
+        outros = [k for k in range(3) if k != eixo]
+        for valores in product(*(limites[k] for k in outros)):
+            q = np.empty((3, 25), dtype=float)
+            q[eixo] = np.linspace(*limites[eixo], 25)
+            for k, valor in zip(outros, valores):
+                q[k] = valor
+            a, b, c = q
+            if parametros["sistema"] == "esferico":
+                pontos = esfericas_para_cartesianas(a, b, c)
+            else:
+                r = a
+                if parametros["solido"] == "cone":
+                    r = a * parametros["raio"] * (1 - c / parametros["altura"])
+                pontos = cilindricas_para_cartesianas(r, b, c)
+            for k in range(3):
+                xyz[k].extend(pontos[:, k].tolist() + [None])
+    arestas = go.Scatter3d(x=xyz[0], y=xyz[1], z=xyz[2], mode="lines",
+                          line=dict(color=LARANJA, width=6),
+                          name="Célula selecionada", hoverinfo="skip")
+    x,y,z = celula["ponto"]
+    ponto = go.Scatter3d(x=[x], y=[y], z=[z], mode="markers",
+                        marker=dict(color=LARANJA, size=7, symbol="x"),
+                        name="Amostra selecionada")
+    return arestas, ponto
+
+
+def criar_visualizacao_curvilinea(resultado, celula, mostrar_pontos=True):
+    p = resultado["parametros"]
+    indices = selecionar_pontos_visuais(resultado, limite=2999)
+    indices = indices[indices != celula["indice_linear"]]
+    figura = go.Figure(criar_superficie_solido(p))
+    if mostrar_pontos:
+        figura.add_trace(criar_pontos_amostragem(resultado, indices))
+    figura.add_trace(criar_marcador_centro(resultado))
+    figura.add_traces(list(criar_celula_curvilinea(celula, p)))
+    configurar_cena(figura, p["raio"], str(sorted(p.items())))
+    # Os limites da grade curvilínea são paramétricos, não limites em x,y,z.
+    r = p["raio"]
+    limites = ((-r, r), (-r, r), (-r, r) if p["solido"] == "esfera" else (0, p["altura"]))
+    eixos = {}
+    for eixo, (lo,hi) in zip("xyz", limites):
+        margem = (hi-lo)*0.12
+        eixos[eixo+"axis"] = dict(range=[lo-margem, hi+margem])
+    figura.update_layout(scene=dict(aspectmode="data", **eixos))
+    return figura, (len(indices) if mostrar_pontos else 0) + 1

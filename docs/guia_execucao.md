@@ -1,88 +1,10 @@
-# Guia de execução do IntegraSol
+# Guia de execução
 
-Este guia reúne a preparação do ambiente, a execução local e um roteiro de utilização. Os comandos principais são para **Windows 11 com Python 3.12 de 64 bits**. A aplicação não exige compilação tradicional, Docker ou banco de dados.
+## Instalação
 
-## 1. Instalar o Python e extrair o projeto
+Utilize Python 3.12 de 64 bits. No diretório que contém `app.py`, crie um ambiente virtual. A instalação das dependências requer internet; não copie `.venv` entre computadores.
 
-Baixe o Python 3.12 pelo [site oficial](https://www.python.org/downloads/windows/). No instalador clássico, habilite o launcher `py` e a opção de adicionar o Python ao PATH, quando disponíveis. Depois, abra um novo terminal e confira:
-
-```powershell
-py -3.12 --version
-```
-
-Extraia o ZIP usando **Extrair Tudo**. Entre na pasta interna `IntegraSol`, onde estão `app.py`, `requirements.txt`, `calculo/` e `interface/`. Clique com o botão direito no fundo da pasta e escolha **Abrir no Terminal**. Não execute o projeto de dentro do ZIP.
-
-## 2. Preparar o ambiente
-
-Na pasta do projeto:
-
-```powershell
-py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-Esses comandos são necessários na primeira instalação em cada computador. A utilização direta de `python.exe` dispensa a ativação do ambiente e a alteração da política do PowerShell.
-
-A instalação precisa de internet para baixar as dependências. Para reproduzir também as versões indiretas do ambiente registrado, pode-se instalar `requirements-lock.txt` em lugar de `requirements.txt`. Essa combinação foi verificada em Python 3.12/Linux; a conferência presencial em Windows permanece a confirmar.
-
-## 3. Abrir e encerrar a aplicação
-
-```powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
-
-Abra **http://localhost:8501** se o navegador não abrir automaticamente. Mantenha o terminal aberto durante o uso. Para encerrar o servidor, pressione **Ctrl+C**; fechar somente a aba do navegador não encerra o programa.
-
-Nas próximas utilizações, basta entrar na mesma pasta e repetir o comando de abertura. Não é necessário reinstalar os pacotes. A execução não consulta APIs externas nem baixa dados de terceiros.
-
-## 4. Utilizar o protótipo
-
-1. Clique em **Calcular** para executar o exemplo inicial: R=2 m, densidade=1 kg/m³ e n=40.
-2. Consulte volume, massa, centro e erro. A configuração correspondente aparece junto dos resultados.
-3. Gire a esfera e ajuste i, j, k para consultar a célula destacada. A caixa laranja representa a célula inteira.
-4. Abra a explicação matemática e compare as resoluções 10, 20 e 40 na tabela.
-5. Ao alterar um parâmetro, clique novamente em **Calcular**. Até isso ocorrer, o resultado anterior permanece identificado.
-
-O botão **Restaurar exemplo** repõe os parâmetros iniciais e calcula novamente. A inspeção de células e a opção de ocultar pontos não refazem a integral.
-
-### Roteiro curto de demonstração
-
-| Ação | O que observar |
-|---|---|
-| Calcular o exemplo inicial | Volume de 33,552000 m³ e erro de aproximadamente 0,124375% |
-| Selecionar (20,20,20) | Ponto médio (0,05; 0,05; 0,05) m; peso de 0,001 m³ |
-| Selecionar (0,0,0) | Ponto fora da esfera; peso e contribuição de massa nulos |
-| Alterar a densidade para 2 e calcular | Massa de 67,104000 kg; volume preservado |
-| Consultar o refinamento | Mesmos parâmetros físicos, com resoluções diferentes |
-
-## 5. Executar os testes
-
-Na pasta do projeto:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -v
-```
-
-A execução já registrada aprovou **50 testes**. A saída está em [execucao-testes.txt](execucao-testes.txt); os valores numéricos estão em [resultados_verificados.json](resultados_verificados.json). A atualização destes guias não representa uma nova execução dos testes.
-
-## 6. Resolver problemas comuns
-
-| Problema | Como resolver |
-|---|---|
-| `py` não reconhecido | Confira a instalação do Python e do launcher; reabra o terminal. Se `python --version` indicar 3.12, use `python -m venv .venv`. |
-| Python 3.12 não encontrado | Instale essa versão. O comando `py -0p` lista os interpretadores disponíveis. |
-| `app.py` ou `requirements.txt` não encontrado | Entre na pasta interna `IntegraSol`, após extrair o ZIP. |
-| `ModuleNotFoundError` | Instale e execute usando o mesmo `.venv\Scripts\python.exe` dos comandos acima. |
-| Bloqueio de `Activate.ps1` | Não é necessário ativar o ambiente; use diretamente o executável da `.venv`. |
-| Porta 8501 em uso | Pare a execução anterior ou acrescente `--server.port 8502` ao comando de abertura e use http://localhost:8502. |
-| Cena 3D não aparece | Use navegador atualizado com suporte a WebGL e confira a aceleração gráfica. |
-| Resultado não mudou após alterar um controle | Clique em Calcular; o aviso identifica os parâmetros pendentes. |
-
-## 7. Executar em outro computador
-
-Copie e extraia o ZIP, instale o Python e crie um novo ambiente virtual com os mesmos comandos. Não copie a pasta `.venv` entre computadores.
-
-Em Linux/macOS com Python 3.12 disponível:
+Linux/macOS:
 
 ```bash
 python3.12 -m venv .venv
@@ -90,4 +12,56 @@ python3.12 -m venv .venv
 .venv/bin/python -m streamlit run app.py
 ```
 
-Para entender as fórmulas, os módulos e os limites da versão, consulte o [guia técnico](guia_tecnico.md). O histórico permanece no [registro de atividades](Registros_Desenvolvimento_IntegraSol.docx).
+Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+Use `http://localhost:8501`. Mantenha o terminal aberto; `Ctrl+C` encerra o servidor. Nas próximas execuções, basta repetir o último comando. Não é necessário ativar a venv. `requirements.txt` fixa as dependências diretas; `requirements-lock.txt` é um registro histórico de ambiente Linux, não uma garantia de portabilidade.
+
+## Explorar
+
+1. A tela inicial mostra a geometria selecionada sem executar a integração. A barra lateral configura o laboratório e pode ser recolhida pelo controle nativo.
+2. Escolha sólido, coordenadas, dimensões, densidade e n. Clique em **Calcular**.
+3. Gire a cena, selecione índices i, j, k e consulte o peso de volume, densidade local e contribuição de massa. Alterar os índices não refaz o cálculo.
+4. Em **Como calculou?**, percorra Modelo, Integral, Divisão, Contribuição, Soma e Refinamento. A soma utiliza camadas reais da última execução. Solicite a comparação de sistemas, quando disponível.
+5. Em **Integral dupla e tripla**, configure o paraboloide pelos controles próprios e clique em **Comparar integrais**. Alterne a representação e inspecione uma coluna.
+6. Em **Sobre o projeto**, consulte autoria, metodologia e repositório.
+
+Ao alterar parâmetros sem calcular, os resultados anteriores permanecem identificados. **Restaurar exemplo** repõe a esfera cartesiana original e calcula. O paraboloide tem estado independente.
+
+## Exemplos de uso
+
+| Experimento | Resultado de referência |
+|---|---|
+| Esfera cartesiana R=2, ρ₀=1, n=40 | V≈33,552 m³; erro≈0,124375% |
+| Célula (20,20,20) na configuração acima | ponto (0,05; 0,05; 0,05) m; peso 0,001 m³ |
+| Célula (0,0,0) na mesma esfera | rejeitada; peso e massa nulos |
+| Cubo L=1, ρ₀=7850, n=40 | V=1 m³; M=7850 kg |
+| Esfera esférica R=2, ρ₀=1000, a=0,8, n=40 | centro z próximo de 0,32 m |
+| Cubo L=2, ρ₀=1; soma de 50% das camadas em n=40 | V=4 m³; M=4 kg |
+| Paraboloide R=2, H=4, n=20 | V≈25,164157 m³ em ambas as somas |
+
+## Testes
+
+Linux/macOS: `.venv/bin/python -m pytest -q`.
+
+Windows: `.\.venv\Scripts\python.exe -m pytest -q`.
+
+Para reproduzir os resultados numéricos e registrar a saída da suíte, execute `scripts/verificar_entrega.py` com o Python do ambiente virtual.
+
+## Solução de problemas
+
+| Sintoma | Ação |
+|---|---|
+| Python não encontrado | Verifique a versão; no Windows, `py -0p`. |
+| Módulo ausente | Instale os requisitos com o mesmo Python utilizado para executar. |
+| Porta ocupada | Encerre a instância anterior ou acrescente `--server.port 8502`. |
+| Cena não aparece | Verifique WebGL e aceleração gráfica; use tabelas e índices como alternativa. |
+| Favicon antigo | Recarregue sem cache (`Ctrl+Shift+R`). |
+| Resultado não atualiza | Clique em Calcular ou Comparar integrais na experiência correspondente. |
+
+A cena utiliza WebGL; a experiência visual depende do navegador e do dispositivo.

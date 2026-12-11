@@ -1,0 +1,79 @@
+/* Refinamento do laboratório: preserva a navegação e os controles nativos. */
+/* A largura acompanha a área disponível, inclusive com a barra recolhida. */
+.stMainBlockContainer,
+[data-testid="stMainBlockContainer"] {
+    max-width: none !important;
+    width: 100% !important;
+    box-sizing: border-box;
+    padding: 4.5rem clamp(1.25rem, 2.3vw, 2.75rem) 2.5rem !important;
+}
+[data-testid="stHeader"] { background: #F5F4EF; }
+.st-key-marca_integrasol {
+    border-top: 3px solid #356A83;
+    border-bottom: 1px solid #D5DEE0;
+    padding: .65rem 0 .55rem;
+}
+.st-key-marca_integrasol h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 600; letter-spacing: -.04em;
+    font-size: clamp(2.3rem, 3.5vw, 3.3rem); line-height: 1.12;
+    padding: .15rem 0;
+}
+.st-key-marca_integrasol [data-testid="stCaptionContainer"] p {
+    color: #52636C; letter-spacing: .045em; font-weight: 600;
+    font-size: .78rem; line-height: 1.45; overflow-wrap: anywhere;
+}
+.st-key-marca_integrasol [data-testid="stVerticalBlock"] { gap: .3rem; }
+/* Não fixar a largura nem a posição do sidebar: o Streamlit controla o
+   recolhimento, a reabertura, o redimensionamento e o comportamento móvel. */
+[data-testid="stSidebar"] { background: #EEF2F1; border-right: 1px solid #CFD9DB; }
+[data-testid="stSidebarUserContent"] { padding: .75rem 1rem 1.5rem; }
+[data-testid="stSidebar"] h2 { font-size: 1.18rem; letter-spacing: -.018em; padding: 0; }
+[data-testid="stSidebar"] h4 { color: #203C48; font-size: .92rem; padding: 0; }
+[data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: .65rem; }
+.st-key-config_geometria, .st-key-config_fisica, .st-key-config_grade {
+    background: #FFFFFF; border-radius: .65rem; padding: .75rem .8rem;
+    box-shadow: 0 1px 2px rgba(32,60,72,.045);
+}
+[data-testid="stSidebar"] [data-baseweb="select"] > div { background: #F8FAF9; }
+[data-testid="stSidebar"] [data-testid="stNumberInput"] input { background: #F8FAF9; }
+/* Mostrar o botão NATIVO inclusive fora do hover. Nenhum JavaScript ou
+   botão que altere artificialmente o estado interno do framework. */
+[data-testid="stSidebarCollapseButton"],
+[data-testid="stExpandSidebarButton"],
+[data-testid="stSidebarCollapsedControl"],
+[data-testid="collapsedControl"] {
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+}
+[data-testid="stSidebarCollapseButton"] button,
+[data-testid="stExpandSidebarButton"] button,
+[data-testid="stSidebarCollapsedControl"] button,
+button[aria-label="Collapse sidebar"], button[aria-label="Expand sidebar"] {
+    color: #203C48 !important; background: #E0E9E9 !important;
+    border: 1px solid #9CB0B5 !important; border-radius: .45rem;
+    min-height: 2.35rem; min-width: 2.35rem;
+}
+[data-testid="stSidebarCollapseButton"] button:hover,
+[data-testid="stExpandSidebarButton"] button:hover,
+button[aria-label="Collapse sidebar"]:hover, button[aria-label="Expand sidebar"]:hover {
+    background: #D0E0E3 !important;
+}
+/* Fundos dos painéis, sem novos contornos sobre controles nativos. */
+.st-key-hero_laboratorio, .st-key-resultado_resumo, .st-key-painel_cena,
+.st-key-painel_celula, .st-key-sobre_projeto { background: #FFFFFF; border-radius: .55rem; }
+.st-key-hero_laboratorio h2 { font-family: Georgia, "Times New Roman", serif; font-size: clamp(1.65rem, 2.6vw, 2.5rem); line-height: 1.15; letter-spacing: -.025em; }
+.st-key-hero_laboratorio ol { padding-left: 1.3rem; line-height: 1.6; }
+.st-key-hero_laboratorio li { margin-bottom: .35rem; }
+.st-key-resultado_resumo [data-testid="stMetric"] { border-left: 3px solid #356A83; padding: .35rem .65rem; min-width: 0; }
+.st-key-resultado_resumo [data-testid="stMetricValue"] { font-variant-numeric: tabular-nums; font-size: clamp(1.15rem, 1.75vw, 1.85rem); }
+.st-key-painel_celula [data-testid="stMetricValue"] { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+[data-testid="stTabs"] [role="tab"] { font-weight: 600; min-height: 2.7rem; }
+.st-key-rodape_integrasol { border-top: 1px solid #D5DEE0; margin-top: 1.2rem; padding-top: .8rem; }
+:where(button, a, input, select, textarea, [role="tab"], [role="combobox"], [role="slider"]):focus-visible { outline: 3px solid #A5572E; outline-offset: 3px; }
+@media (max-width: 700px) {
+    .stMainBlockContainer, [data-testid="stMainBlockContainer"] { padding: 4.25rem 1rem 2rem !important; }
+    .st-key-marca_integrasol [data-testid="stCaptionContainer"] p { font-size: .73rem; }
+    .st-key-resultado_resumo [data-testid="stMetricValue"] { font-size: 1.25rem; }
+}
