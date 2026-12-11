@@ -47,12 +47,12 @@ def test_refinamento_curvilineo(solido, sistema, dimensoes):
 def test_fluxo_curvilineo_e_restauracao():
     app = AppTest.from_file(str(APP), default_timeout=20).run()
     assert not app.exception
-    app.button[0].click().run()
+    app.sidebar.button[0].click().run()
     app.selectbox(key="sistema").set_value("esferico").run()
     assert not app.exception
     assert len(app.warning) == 1
     assert "sistema" not in app.session_state["resultado"]["parametros"]
-    app.button[0].click().run()
+    app.sidebar.button[0].click().run()
     assert not app.exception
     assert app.session_state["resultado"]["parametros"]["sistema"] == "esferico"
     assert app.session_state["resultado"]["grandezas"]["volume"] == pytest.approx(33.51369871)
@@ -62,13 +62,13 @@ def test_fluxo_curvilineo_e_restauracao():
         app.selectbox(key="solido").set_value(solido).run()
         assert not app.exception
         app.selectbox(key="sistema").set_value("cilindrico").run()
-        app.button[0].click().run()
+        app.sidebar.button[0].click().run()
         assert not app.exception
         assert app.session_state["resultado"]["parametros"]["sistema"] == "cilindrico"
     app.selectbox(key="solido").set_value("cubo").run()
     assert not app.exception
     assert app.selectbox(key="sistema").value == "cartesiano"
-    app.button[1].click().run()
+    app.sidebar.button[1].click().run()
     assert not app.exception
     assert app.session_state["resultado"]["parametros"] == dict(raio=2.,densidade=1.,resolucao=40)
     assert not app.warning
@@ -79,6 +79,6 @@ def test_densidade_elevada_na_interface():
     app.selectbox(key="solido").set_value("cubo").run()
     app.number_input(key="lado").set_value(1.0).run()
     app.number_input(key="densidade").set_value(7850.0).run()
-    app.button[0].click().run()
+    app.sidebar.button[0].click().run()
     assert not app.exception
     assert app.session_state["resultado"]["grandezas"]["massa"] == pytest.approx(7850)

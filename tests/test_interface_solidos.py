@@ -41,22 +41,22 @@ def test_refinamento_solido(solido, dimensoes):
 def test_troca_solido_e_restauracao():
     app = AppTest.from_file(str(APP), default_timeout=20).run()
     assert not app.exception
-    app.button[0].click().run()
+    app.sidebar.button[0].click().run()
     assert not app.exception
     app.selectbox(key="solido").set_value("cubo").run()
     assert not app.exception
     assert len(app.warning) == 1
     assert app.session_state["resultado"]["parametros"].get("solido", "esfera") == "esfera"
     app.number_input(key="lado").set_value(2.0).run()
-    app.button[0].click().run()
+    app.sidebar.button[0].click().run()
     assert not app.exception
     assert app.session_state["resultado"]["grandezas"]["volume"] == pytest.approx(8)
     for solido in ("cilindro", "cone"):
         app.selectbox(key="solido").set_value(solido).run()
-        app.button[0].click().run()
+        app.sidebar.button[0].click().run()
         assert not app.exception
         assert app.session_state["resultado"]["parametros"]["solido"] == solido
-    app.button[1].click().run()
+    app.sidebar.button[1].click().run()
     assert not app.exception
     assert app.session_state["resultado"]["parametros"] == dict(raio=2., densidade=1., resolucao=40)
     assert len(app.warning) == 0

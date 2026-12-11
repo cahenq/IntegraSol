@@ -44,7 +44,7 @@ def test_inicio_com_previa_e_sem_integracao(monkeypatch):
 def test_laboratorio_mantem_resultado_e_navegacao():
     app = AppTest.from_file(str(APP), default_timeout=20).run()
     assert not app.exception
-    app.button[0].click().run()
+    app.sidebar.button[0].click().run()
     assert not app.exception
     assert app.session_state["resultado"]["grandezas"]["volume"] == pytest.approx(33.552)
     assert len(app.get("plotly_chart")) == 2
@@ -52,7 +52,7 @@ def test_laboratorio_mantem_resultado_e_navegacao():
     assert not app.exception
     assert len(app.warning) == 1
     assert app.session_state["resultado"]["parametros"]["raio"] == 2
-    app.button[1].click().run()
+    app.sidebar.button[1].click().run()
     assert not app.exception
     assert app.session_state["resultado"]["parametros"] == dict(raio=2., densidade=1., resolucao=40)
     assert not app.warning

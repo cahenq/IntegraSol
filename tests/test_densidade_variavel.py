@@ -101,7 +101,7 @@ def test_interface_linear():
     app.selectbox(key="sistema").set_value("esferico").run()
     app.selectbox(key="modelo_densidade").set_value("linear").run()
     app.slider(key="a").set_value(0.8).run()
-    app.button[0].click().run()
+    app.sidebar.button[0].click().run()
     assert not app.exception
     r = app.session_state["resultado"]
     assert r["parametros"]["a"] == pytest.approx(0.8)
@@ -110,9 +110,9 @@ def test_interface_linear():
     assert not app.exception
     assert len(app.warning) == 1
     assert app.session_state["resultado"]["parametros"]["a"] == pytest.approx(0.8)
-    app.button[0].click().run()
+    app.sidebar.button[0].click().run()
     assert not app.exception
     assert app.session_state["resultado"]["grandezas"]["centro_massa"][2] < 0
-    app.button[1].click().run()
+    app.sidebar.button[1].click().run()
     assert not app.exception
     assert app.session_state["resultado"]["parametros"] == dict(raio=2., densidade=1., resolucao=40)
