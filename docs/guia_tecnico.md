@@ -59,8 +59,8 @@ Na dupla, cada contribuição é f(rᵢ)rᵢΔrΔθ. Na tripla, z=t f(r), 0≤t�
 
 O integrador principal retorna `parametros`, `grandezas`, `discretizacao` e `estatisticas`. Pontos cartesianos têm forma `(n,n,n,3)`, máscaras, densidades e pesos têm `(n,n,n)`. Índices começam em zero; as grades curvilíneas também armazenam coordenadas paramétricas. A interface consulta a execução armazenada. Os acumulados percorrem z ou s em ordem crescente; volume e massa são somas de subconjuntos, não porcentagens interpoladas.
 
-## 6. Verificação e limitações
+## 6. Limitações e continuidade
 
 A interface limita a resolução a 40; a cena principal representa uma amostra determinística de até 3.000 pontos incluindo o selecionado. As integrações usam toda a grade. O módulo do paraboloide permanece independente. Não há importação STL/CAD nem integrador simbólico geral. A acessibilidade visual foi considerada, mas não certificada; tabelas oferecem alternativa à cena e a navegação por teclado deve ser conferida manualmente.
 
-Use [verificação da entrega](verificacao_entrega.md) para obter evidências reais. As evidências antigas e o [registro de atividades](Registros_Desenvolvimento_IntegraSol.docx) são históricos, com suas ressalvas originais.
+A suíte de testes está em `tests/`. O script `scripts/verificar_entrega.py` reproduz os experimentos e registra a saída dos testes. Consulte [evolução e perspectivas](evolucao.md) para o escopo desenvolvido e possíveis extensões. As evidências antigas e o [registro de atividades](Registros_Desenvolvimento_IntegraSol.docx) são históricos, com suas ressalvas originais.

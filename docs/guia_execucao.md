@@ -33,7 +33,7 @@ Use `http://localhost:8501`. Mantenha o terminal aberto; `Ctrl+C` encerra o serv
 
 Ao alterar parâmetros sem calcular, os resultados anteriores permanecem identificados. **Restaurar exemplo** repõe a esfera cartesiana original e calcula. O paraboloide tem estado independente.
 
-## Conferências rápidas
+## Exemplos de uso
 
 | Experimento | Resultado de referência |
 |---|---|
@@ -51,7 +51,7 @@ Linux/macOS: `.venv/bin/python -m pytest -q`.
 
 Windows: `.\.venv\Scripts\python.exe -m pytest -q`.
 
-Para registrar resultados reais, consulte [verificação da entrega](verificacao_entrega.md).
+Para reproduzir os resultados numéricos e registrar a saída da suíte, execute `scripts/verificar_entrega.py` com o Python do ambiente virtual.
 
 ## Solução de problemas
 
@@ -64,4 +64,4 @@ Para registrar resultados reais, consulte [verificação da entrega](verificacao
 | Favicon antigo | Recarregue sem cache (`Ctrl+Shift+R`). |
 | Resultado não atualiza | Clique em Calcular ou Comparar integrais na experiência correspondente. |
 
-A instalação e a renderização em cada computador precisam ser verificadas localmente. Não confunda aprovação do AppTest com teste visual completo em navegador.
+A cena utiliza WebGL; a experiência visual depende do navegador e do dispositivo.
