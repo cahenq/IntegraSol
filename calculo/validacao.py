@@ -26,19 +26,93 @@ def erro_relativo(valor, referencia):
     return erro_absoluto(valor, referencia) / abs(referencia)
 
 
+
+def obter_referencias_analiticas(parametros):
+    solido = parametros.get("solido", "esfera")
+    densidade = parametros["densidade"]
+
+    if solido == "esfera":
+        raio = parametros["raio"]
+
+        volume = volume_analitico_esfera(raio)
+        centro = (0.0, 0.0, 0.0)
+        escala = raio
+
+    elif solido == "cubo":
+        lado = parametros["lado"]
+
+        volume = lado ** 3
+        centro = (lado / 2,) * 3
+        escala = lado
+
+    elif solido == "cilindro":
+        raio = parametros["raio"]
+        altura = parametros["altura"]
+
+        volume = math.pi * raio ** 2 * altura
+        centro = (0.0, 0.0, altura / 2)
+        escala = max(raio, altura)
+
+    elif solido == "cone":
+        raio = parametros["raio"]
+        altura = parametros["altura"]
+
+        volume = math.pi * raio ** 2 * altura / 3
+        centro = (0.0, 0.0, altura / 4)
+        escala = max(raio, altura)
+
+    else:
+        raise ValueError(f"Sólido desconhecido: {solido}")
+
+    return {
+        "volume": volume,
+        "massa": densidade * volume,
+        "centro": centro,
+        "escala": escala,
+    }
+
+
 def validar_resultado(resultado):
-    p, g = resultado["parametros"], resultado["grandezas"]
-    volume = volume_analitico_esfera(p["raio"])
-    massa = massa_analitica_esfera(p["raio"], p["densidade"])
-    erro_centro = math.hypot(*g["centro_massa"])
-    return {"volume_referencia": volume, "massa_referencia": massa,
-            "centro_referencia": (0.0, 0.0, 0.0),
-            "erro_volume_absoluto": erro_absoluto(g["volume"], volume),
-            "erro_volume_relativo": erro_relativo(g["volume"], volume),
-            "erro_massa_absoluto": erro_absoluto(g["massa"], massa),
-            "erro_massa_relativo": erro_relativo(g["massa"], massa),
-            "erro_centro_absoluto": erro_centro,
-            "erro_centro_normalizado": erro_centro / p["raio"]}
+    p = resultado["parametros"]
+    g = resultado["grandezas"]
+
+    ref = obter_referencias_analiticas(p)
+
+    volume = ref["volume"]
+    massa = ref["massa"]
+    centro = ref["centro"]
+
+    erro_centro = math.dist(
+        g["centro_massa"], centro
+    )
+
+    return {
+        "volume_referencia": volume,
+        "massa_referencia": massa,
+        "centro_referencia": centro,
+
+        "erro_volume_absoluto": erro_absoluto(
+            g["volume"], volume
+        ),
+
+        "erro_volume_relativo": erro_relativo(
+            g["volume"], volume
+        ),
+
+        "erro_massa_absoluto": erro_absoluto(
+            g["massa"], massa
+        ),
+
+        "erro_massa_relativo": erro_relativo(
+            g["massa"], massa
+        ),
+
+        "erro_centro_absoluto": erro_centro,
+
+        "erro_centro_normalizado": (
+            erro_centro / ref["escala"]
+        ),
+    }
 
 
 def estudo_refinamento(raio, densidade, resultado_atual=None):
