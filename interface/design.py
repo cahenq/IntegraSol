@@ -187,7 +187,8 @@ def renderizar_sobre():
         st.markdown("#### Escopo e transparência")
         st.write("O laboratório trabalha com quatro sólidos analíticos, densidade constante ou linear "
                  "e resoluções de até 40³ amostras. As integrações são aproximações, e a superfície "
-                 "visual não substitui os pesos numéricos. Não há importação de modelos externos.")
+                 "visual não substitui os pesos numéricos. Uma experiência complementar compara integrais dupla "
+                 "e tripla no paraboloide, com densidade uniforme. Não há importação de modelos externos.")
         st.markdown("[Repositório, documentação e histórico de desenvolvimento](" + REPOSITORIO + ")")
 
 

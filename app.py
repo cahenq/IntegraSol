@@ -4,7 +4,7 @@ import streamlit as st
 
 from calculo import integracao, validacao
 from interface import componentes as ui
-from interface import design, guiado
+from interface import design, guiado, paraboloide
 from interface.visualizacao import criar_visualizacao_solido
 
 
@@ -96,12 +96,14 @@ def main():
                                     refinamento=refinamento, comparacao_guiada=None, percentual_guiado=0)
         except ValueError as erro:
             st.error(str(erro))
-    laboratorio, guia, sobre = st.tabs(["Laboratório", "Como calculou?", "Sobre o projeto"])
+    laboratorio, guia, integrais, sobre = st.tabs(["Laboratório", "Como calculou?", "Integral dupla e tripla", "Sobre o projeto"])
     with laboratorio:
         renderizar_laboratorio(parametros)
     with guia:
         guiado.renderizar(st.session_state.resultado, st.session_state.get("validacao"),
                            st.session_state.get("refinamento"), parametros)
+    with integrais:
+        paraboloide.renderizar()
     with sobre:
         design.renderizar_sobre()
     design.renderizar_rodape()

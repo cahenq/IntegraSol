@@ -34,7 +34,11 @@ def test_visualizacao_preserva_motor_e_limita_pontos():
 
 
 def test_fluxo_estado_inspecao_e_recalculo(monkeypatch):
+    from calculo import validacao as modulo_validacao
+
     original = integracao.integrar_esfera
+    monkeypatch.setattr(modulo_validacao, "integrar_esfera", original)
+
     chamadas = []
     def registrar(**parametros):
         chamadas.append(parametros)
@@ -61,7 +65,7 @@ def test_fluxo_estado_inspecao_e_recalculo(monkeypatch):
     assert app.session_state["resultado"]["grandezas"]["volume"] == pytest.approx(4.194)
     assert len(chamadas) == 2
     app.number_input(key="indice_k").set_value(39).run()
-    app.select_slider[0].set_value(10).run()
+    app.select_slider(key="resolucao").set_value(10).run()
     app.sidebar.button[0].click().run()
     assert not app.exception
     assert app.number_input(key="indice_k").value < 10
