@@ -8,7 +8,7 @@ from interface.visualizacao import criar_visualizacao_solido
 
 
 def restaurar_exemplo():
-    st.session_state.update(solido="esfera", lado=2.0, altura=3.0,
+    st.session_state.update(solido="esfera", sistema="cartesiano", lado=2.0, altura=3.0,
                             raio=2.0, densidade=1.0, resolucao=40,
                             resultado=None, validacao=None, refinamento=None,
                             indice_i=20, indice_j=20, indice_k=20,
@@ -17,7 +17,7 @@ def restaurar_exemplo():
 
 def main():
     st.set_page_config(page_title="IntegraSol | Cálculo III", layout="wide")
-    for chave, valor in {"solido": "esfera", "lado": 2.0, "altura": 3.0,
+    for chave, valor in {"solido": "esfera", "sistema": "cartesiano", "lado": 2.0, "altura": 3.0,
                          "raio": 2.0, "densidade": 1.0, "resolucao": 40,
                          "resultado": None, "calcular_exemplo": False}.items():
         st.session_state.setdefault(chave, valor)
@@ -27,9 +27,12 @@ def main():
     if calcular:
         try:
             with st.spinner("Somando contribuições e conferindo referências..."):
-                resultado = (integracao.integrar_cartesiano(**parametros)
-                             if "solido" in parametros
-                             else integracao.integrar_esfera(**parametros))
+                if "sistema" in parametros:
+                    resultado = integracao.integrar_curvilineo(**parametros)
+                elif "solido" in parametros:
+                    resultado = integracao.integrar_cartesiano(**parametros)
+                else:
+                    resultado = integracao.integrar_esfera(**parametros)
                 conferencia = validacao.validar_resultado(resultado)
                 refinamento = validacao.estudo_refinamento_cartesiano(resultado)
             st.session_state.update(resultado=resultado, validacao=conferencia,
@@ -52,12 +55,12 @@ def main():
         chave = f"indice_{eixo}"
         if chave not in st.session_state or st.session_state[chave] >= n:
             st.session_state[chave] = n // 2
-    indices, mostrar = ui.renderizar_indices(n)
+    indices, mostrar = ui.renderizar_indices(n, resultado["discretizacao"].get("nomes_parametros"))
     celula = integracao.inspecionar_celula(resultado, *indices)
     figura, desenhados = criar_visualizacao_solido(resultado, celula, mostrar)
     st.plotly_chart(figura, width="stretch", theme=None, key="cena",
                     config={"displaylogo": False})
-    st.caption(f"{desenhados} pontos médios desenhados (inclui o selecionado, mesmo fora da esfera). "
+    st.caption(f"{desenhados} pontos médios desenhados (inclui o selecionado, mesmo quando rejeitado no sistema cartesiano). "
                "Seleção determinística de até 3.000 pontos; o motor soma todos os candidatos. "
                "Arraste para girar e use a roda do mouse para aproximar.")
     ui.renderizar_inspetor(celula)
@@ -66,7 +69,7 @@ def main():
     ui.renderizar_validacao(st.session_state.validacao, st.session_state.refinamento)
     st.divider()
     st.caption("Protótipo educacional · Núcleo próprio de pontos médios · "
-               "Quatro sólidos · coordenadas cartesianas · densidade constante · resolução até 40.")
+               "Quatro sólidos · coordenadas cartesianas e curvilíneas · densidade constante · resolução até 40.")
 
 
 if __name__ == "__main__":

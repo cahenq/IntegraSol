@@ -135,15 +135,16 @@ def estudo_refinamento(raio, densidade, resultado_atual=None):
 
 def estudo_refinamento_cartesiano(resultado_atual):
     """Reutiliza a execução atual e mantém a geometria e a densidade fixas."""
-    from .integracao import integrar_cartesiano
+    from .integracao import integrar_cartesiano, integrar_curvilineo
 
     p = resultado_atual["parametros"]
     if "solido" not in p:
         return estudo_refinamento(p["raio"], p["densidade"], resultado_atual)
+    integrar = integrar_curvilineo if "sistema" in p else integrar_cartesiano
     linhas = []
     for n in RESOLUCOES:
         resultado = (resultado_atual if n == p["resolucao"]
-                     else integrar_cartesiano(**dict(p, resolucao=n)))
+                     else integrar(**dict(p, resolucao=n)))
         g, s = resultado["grandezas"], resultado["estatisticas"]
         v = validar_resultado(resultado)
         linhas.append({"n": n, "candidatos": s["candidatos"], "aceitos": s["aceitos"],

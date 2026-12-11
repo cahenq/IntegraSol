@@ -3,6 +3,8 @@
 import streamlit as st
 
 NOMES = {"esfera": "Esfera", "cubo": "Cubo", "cilindro": "Cilindro", "cone": "Cone"}
+SISTEMAS = {"cartesiano": "Cartesiano (x, y, z)", "cilindrico": "Cilíndrico (r, θ, z)",
+            "esferico": "Esférico (s, θ, φ)"}
 DOMINIOS = {
     "esfera": r"x^2+y^2+z^2\le R^2",
     "cubo": r"0\le x,y,z\le L",
@@ -28,95 +30,18 @@ def renderizar_cabecalho():
 def renderizar_parametros(restaurar):
     with st.sidebar:
         st.header("Parâmetros")
-
-        solido = st.selectbox(
-            "Sólido",
-            list(NOMES),
-            format_func=NOMES.get,
-            key="solido",
-        )
-
-        st.caption("Coordenadas cartesianas · Comprimentos em metros")
-
-        p = {}
-
-        if solido == "cubo":
-            p["lado"] = st.number_input(
-                "Lado L (m)",
-                min_value=0.5,
-                max_value=3.0,
-                step=0.1,
-                key="lado",
-                format="%.2f",
-            )
-
-        else:
-            p["raio"] = st.number_input(
-                "Raio R (m)",
-                min_value=0.5,
-                max_value=3.0,
-                step=0.1,
-                key="raio",
-                format="%.2f",
-            )
-
-            if solido in ("cilindro", "cone"):
-                p["altura"] = st.number_input(
-                    "Altura H (m)",
-                    min_value=0.5,
-                    max_value=5.0,
-                    step=0.1,
-                    key="altura",
-                    format="%.2f",
-                )
-
-        p["densidade"] = st.number_input(
-            "Densidade ρ₀ (kg/m³)",
-            min_value=0.001,
-            max_value=None,
-            step=0.1,
-            key="densidade",
-            format="%.3f",
-            help=(
-                "Densidade do material em kg/m³. "
-                "Informe um valor positivo. "
-                "Exemplos: alumínio ≈ 2700; aço ≈ 7850."
-            ),
-        )
-
-        p["resolucao"] = st.select_slider(
-            "Subdivisões por eixo (n)",
-            options=[10, 20, 40],
-            key="resolucao",
-        )
-
-        st.caption(
-            "n³ pontos candidatos na caixa cartesiana do sólido."
-        )
-
-        calcular = st.button(
-            "Calcular",
-            type="primary",
-            width="stretch",
-        )
-
-        st.button(
-            "Restaurar exemplo",
-            on_click=restaurar,
-            width="stretch",
-        )
-
-    # O formato legado da esfera mantém a compatibilidade com os testes.
-    if solido != "esfera":
-        p["solido"] = solido
-
-    return p, calcular
-
-    with st.sidebar:
-        st.header("Parâmetros")
         solido = st.selectbox("Sólido", list(NOMES), format_func=NOMES.get,
                              key="solido")
-        st.caption("Coordenadas cartesianas · Comprimentos em metros")
+        opcoes = ["cartesiano"]
+        if solido == "esfera":
+            opcoes.append("esferico")
+        elif solido in ("cilindro", "cone"):
+            opcoes.append("cilindrico")
+        if st.session_state.get("sistema") not in opcoes:
+            st.session_state["sistema"] = "cartesiano"
+        sistema = st.selectbox("Sistema de coordenadas", opcoes,
+                               format_func=SISTEMAS.get, key="sistema")
+        st.caption("Comprimentos em metros; ângulos em radianos.")
         p = {}
         if solido == "cubo":
             p["lado"] = st.number_input("Lado L (m)", 0.5, 3.0,
@@ -127,16 +52,20 @@ def renderizar_parametros(restaurar):
             if solido in ("cilindro", "cone"):
                 p["altura"] = st.number_input("Altura H (m)", 0.5, 5.0,
                                              step=0.1, key="altura", format="%.2f")
-        p["densidade"] = st.number_input("Densidade ρ₀ (kg/m³)", 0.5, 3.0,
-                                       step=0.1, key="densidade", format="%.2f")
+        p["densidade"] = st.number_input(
+            "Densidade ρ₀ (kg/m³)", min_value=0.001, max_value=None,
+            step=0.1, key="densidade", format="%.3f",
+            help="Valor positivo em kg/m³. Exemplos: alumínio ≈ 2700; aço ≈ 7850.")
         p["resolucao"] = st.select_slider("Subdivisões por eixo (n)",
                                            options=[10, 20, 40], key="resolucao")
-        st.caption("n³ pontos candidatos na caixa cartesiana do sólido.")
+        st.caption("n³ pontos candidatos na caixa cartesiana." if sistema == "cartesiano"
+                   else "n³ pontos médios no domínio paramétrico; todos aceitos.")
         calcular = st.button("Calcular", type="primary", width="stretch")
         st.button("Restaurar exemplo", on_click=restaurar, width="stretch")
-    # O formato legado da esfera mantém a compatibilidade com os testes.
-    if solido != "esfera":
+    if solido != "esfera" or sistema != "cartesiano":
         p["solido"] = solido
+    if sistema != "cartesiano":
+        p["sistema"] = sistema
     return p, calcular
 
 
@@ -146,8 +75,8 @@ def renderizar_resultados(resultado, validacao):
                  for chave, simbolo in (("lado", "L"), ("raio", "R"), ("altura", "H"))
                  if chave in p]
     st.caption("Execução exibida: " + " · ".join([
-        NOMES[p.get("solido", "esfera")], *dimensoes,
-        f"ρ₀ = {numero(p['densidade'], 2)} kg/m³", f"n = {p['resolucao']}"]))
+        NOMES[p.get("solido", "esfera")], SISTEMAS[p.get("sistema", "cartesiano")], *dimensoes,
+        f"ρ₀ = {numero(p['densidade'], 3)} kg/m³", f"n = {p['resolucao']}"]))
     colunas = st.columns(3)
     colunas[0].metric("Volume aproximado (m³)", numero(g["volume"]))
     colunas[1].metric("Massa aproximada (kg)", numero(g["massa"]))
@@ -158,9 +87,11 @@ def renderizar_resultados(resultado, validacao):
                f"motor: {s['tempo_execucao'] * 1000:.2f} ms (sem renderização)")
 
 
-def renderizar_indices(n):
+def renderizar_indices(n, nomes=None):
     st.subheader("Região e célula selecionada")
     st.caption(f"Índices de 0 a {n - 1}. A seleção consulta a execução armazenada.")
+    if nomes is not None:
+        st.caption("Direções paramétricas (i, j, k): " + ", ".join(nomes))
     colunas = st.columns(3)
     indices = tuple(int(col.number_input(nome, min_value=0, max_value=n - 1,
                                         step=1, key=f"indice_{nome}"))
@@ -170,6 +101,8 @@ def renderizar_indices(n):
 
 
 def renderizar_inspetor(celula):
+    if "sistema" in celula:
+        return renderizar_inspetor_curvilineo(celula)
     st.subheader("Inspeção de uma contribuição")
     estado = "aceito" if celula["pertence"] else "rejeitado"
     st.write(f"**Célula {celula['indices']} · ponto médio {estado}**")
@@ -193,6 +126,8 @@ def renderizar_inspetor(celula):
 
 
 def renderizar_explicacao(resultado):
+    if "sistema" in resultado["parametros"]:
+        return renderizar_explicacao_curvilinea(resultado)
     p, g = resultado["parametros"], resultado["grandezas"]
     with st.expander("Como o computador calculou?", expanded=False):
         st.markdown("**1. Região de integração.** " + NOMES[p.get("solido", "esfera")])
@@ -231,3 +166,63 @@ def renderizar_validacao(validacao, refinamento):
     st.caption("O erro do centro é a distância até a referência. "
                "O refinamento mantém dimensões e densidade fixas. A fronteira cartesiana pode causar "
                "oscilações no erro; redução monotônica não é uma garantia geral.")
+
+
+
+def renderizar_inspetor_curvilineo(celula):
+    st.subheader("Inspeção de uma contribuição")
+    st.write(f"**Célula {celula['indices']} · ponto médio aceito**")
+    st.caption("As arestas laranja representam a transformação dos limites da célula paramétrica. "
+               "O peso é aproximado pelo Jacobiano no ponto médio, não pelo volume exato da célula.")
+    cone = celula["solido"] == "cone"
+    esf = celula["sistema"] == "esferico"
+    nomes = "(s, θ, φ)" if esf else "(r, θ, z)"
+    unidades = "m; rad; rad" if esf else "m; rad; m"
+    nomes_param = "(u, θ, z)" if cone else nomes
+    un_param = "1; rad; m" if cone else unidades
+    def tripla(valores):
+        return "; ".join(numero(x) for x in valores)
+    linhas = [
+        ("Ponto cartesiano (x, y, z)", tripla(celula["ponto"]), "m; m; m"),
+        ("Ponto curvilíneo " + nomes, tripla(celula["ponto_curvilineo"]), unidades),
+        ("Ponto paramétrico " + nomes_param, tripla(celula["ponto_parametrico"]), un_param),
+        ("Passos " + nomes_param, tripla(celula["passos"]), un_param),
+        ("Jacobiano geométrico |J|", numero(celula["jacobiano_geometrico"]), "m²" if esf else "m"),
+        ("Jacobiano efetivo |J|", numero(celula["jacobiano"]), "m²" if esf or cone else "m"),
+        ("Peso (ΔV aproximado)", numero(celula["peso"]), "m³"),
+        ("Densidade ρ₀", numero(celula["densidade"]), "kg/m³"),
+        ("Contribuição Δm = ρ₀w", numero(celula["contribuicao_massa"]), "kg"),
+        ("Parcelas (xΔm, yΔm, zΔm)", tripla(celula["contribuicoes_momentos"]), "kg·m"),
+    ]
+    st.dataframe([{"Grandeza": g, "Valor": v, "Unidade": u} for g,v,u in linhas],
+                 hide_index=True, width="stretch")
+    if cone:
+        st.latex(r"r=uR(1-z/H),\qquad |J_{ef}|=rR(1-z/H)")
+
+
+def renderizar_explicacao_curvilinea(resultado):
+    p, g = resultado["parametros"], resultado["grandezas"]
+    grade = resultado["discretizacao"]
+    with st.expander("Como o computador calculou?", expanded=False):
+        st.markdown("**1. Região de integração.** " + NOMES[p["solido"]])
+        if p["sistema"] == "esferico":
+            st.latex(r"0\le s\le R,\quad 0\le\theta\le2\pi,\quad 0\le\phi\le\pi")
+            st.latex(r"x=s\sin\phi\cos\theta,\quad y=s\sin\phi\sin\theta,\quad z=s\cos\phi")
+            st.latex(r"dV=s^2\sin\phi\,ds\,d\theta\,d\phi")
+        elif p["solido"] == "cone":
+            st.latex(r"0\le z\le H,\quad 0\le\theta\le2\pi,\quad 0\le r\le R(1-z/H)")
+            st.latex(r"r=uR(1-z/H),\quad 0\le u\le1")
+            st.latex(r"dV=uR^2(1-z/H)^2\,du\,d\theta\,dz")
+        else:
+            st.latex(r"0\le r\le R,\quad 0\le\theta\le2\pi,\quad 0\le z\le H")
+            st.latex(r"x=r\cos\theta,\quad y=r\sin\theta,\quad z=z")
+            st.latex(r"dV=r\,dr\,d\theta\,dz")
+        st.markdown("**2. Discretização.** Pontos médios em cada direção paramétrica.")
+        st.write("Passos: " + "; ".join(f"Δ{nome} = {numero(h)}" for nome,h in zip(grade["nomes_parametros"],grade["passos"])))
+        st.markdown("**3. Contribuição.** Todos os pontos pertencem ao domínio. "
+                    "O Jacobiano efetivo é avaliado em cada ponto médio.")
+        st.latex(r"w_{ijk}=|J_{ef}(q_{ijk})|\Delta q_1\Delta q_2\Delta q_3,\quad \Delta m=\rho_0w_{ijk}")
+        st.markdown("**4. Soma e centro de massa.** Os momentos usam coordenadas cartesianas transformadas.")
+        st.latex(r"V_n=\sum w_{ijk},\quad M_n=\sum\Delta m,\quad C_n=\frac{\sum (x,y,z)\Delta m}{M_n}")
+        st.write("Primeiros momentos (kg·m): " + "; ".join(numero(q) for q in g["momentos"]))
+        st.caption("As referências analíticas são usadas somente para comparação.")
