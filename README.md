@@ -1,7 +1,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.svg">
-  <img src="docs/assets/banner-light.svg" alt="IntegraSol · Laboratório visual de integração múltipla · v0.1-prototipo · Cálculo III · Ciência da Computação · UNIR" width="1280">
+  <img src="docs/assets/banner-light.svg" alt="IntegraSol · Laboratório visual de integração múltipla · Cálculo III · Ciência da Computação · UNIR" width="1280">
 </picture>
 
 <p align="center">
