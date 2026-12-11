@@ -21,59 +21,69 @@ def numero(valor, casas=6):
 
 
 def renderizar_cabecalho():
-    st.title("IntegraSol")
-    st.write("Laboratório visual de integração múltipla.")
+    from interface.design import renderizar_cabecalho as cabecalho
+    cabecalho()
 
 
 
 
 def renderizar_parametros(restaurar):
     with st.sidebar:
-        st.header("Parâmetros")
-        solido = st.selectbox("Sólido", list(NOMES), format_func=NOMES.get,
-                             key="solido")
-        opcoes = ["cartesiano"]
-        if solido == "esfera":
-            opcoes.append("esferico")
-        elif solido in ("cilindro", "cone"):
-            opcoes.append("cilindrico")
-        if st.session_state.get("sistema") not in opcoes:
-            st.session_state["sistema"] = "cartesiano"
-        sistema = st.selectbox("Sistema de coordenadas", opcoes,
-                               format_func=SISTEMAS.get, key="sistema")
-        st.caption("Comprimentos em metros; ângulos em radianos.")
-        p = {}
-        if solido == "cubo":
-            p["lado"] = st.number_input("Lado L (m)", 0.5, 3.0,
-                                       step=0.1, key="lado", format="%.2f")
-        else:
-            p["raio"] = st.number_input("Raio R (m)", 0.5, 3.0,
-                                       step=0.1, key="raio", format="%.2f")
-            if solido in ("cilindro", "cone"):
-                p["altura"] = st.number_input("Altura H (m)", 0.5, 5.0,
-                                             step=0.1, key="altura", format="%.2f")
-        p["densidade"] = st.number_input(
-            "Densidade de referência ρ₀ (kg/m³)", min_value=0.001, max_value=None,
-            step=0.1, key="densidade", format="%.3f",
-            help="Valor positivo em kg/m³. Exemplos: alumínio ≈ 2700; aço ≈ 7850.")
-        modelo = st.selectbox("Distribuição de densidade", ["constante", "linear"],
-                              format_func={"constante": "Constante", "linear": "Linear em z"}.get,
-                              key="modelo_densidade")
-        if modelo == "linear":
-            st.session_state.setdefault("a", 0.0)
-            p["modelo_densidade"] = modelo
-            p["a"] = st.slider("Coeficiente a", -0.9, 0.9, step=0.1, key="a")
+        st.caption("INTEGRASOL / LABORATÓRIO")
+        st.header("Configurar experiência")
+        with st.container(key="config_geometria", border=True):
+            st.markdown("#### 01 / Geometria")
+            solido = st.selectbox("Sólido", list(NOMES), format_func=NOMES.get,
+                                 key="solido")
+            opcoes = ["cartesiano"]
             if solido == "esfera":
-                st.latex(r"\rho(z)=\rho_0(1+az/R)")
+                opcoes.append("esferico")
+            elif solido in ("cilindro", "cone"):
+                opcoes.append("cilindrico")
+            if st.session_state.get("sistema") not in opcoes:
+                st.session_state["sistema"] = "cartesiano"
+            sistema = st.selectbox("Sistema de coordenadas", opcoes,
+                                   format_func=SISTEMAS.get, key="sistema")
+            st.caption("Comprimentos em metros; ângulos em radianos.")
+            p = {}
+            if solido == "cubo":
+                p["lado"] = st.number_input("Lado L (m)", 0.5, 3.0,
+                                           step=0.1, key="lado", format="%.2f")
             else:
-                st.latex(r"\rho(z)=\rho_0[2+a(z-z_c)/h_z]")
-                st.caption("z_c = metade da altura; h_z = meia altura. Com a = 0, a densidade é 2ρ₀.")
-        p["resolucao"] = st.select_slider("Subdivisões por eixo (n)",
-                                           options=[10, 20, 40], key="resolucao")
-        st.caption("n³ pontos candidatos na caixa cartesiana." if sistema == "cartesiano"
-                   else "n³ pontos médios no domínio paramétrico; todos aceitos.")
-        calcular = st.button("Calcular", type="primary", width="stretch")
+                p["raio"] = st.number_input("Raio R (m)", 0.5, 3.0,
+                                           step=0.1, key="raio", format="%.2f")
+                if solido in ("cilindro", "cone"):
+                    p["altura"] = st.number_input("Altura H (m)", 0.5, 5.0,
+                                                 step=0.1, key="altura", format="%.2f")
+        with st.container(key="config_fisica", border=True):
+            st.markdown("#### 02 / Propriedades físicas")
+            p["densidade"] = st.number_input(
+                "Densidade de referência ρ₀ (kg/m³)", min_value=0.001, max_value=None,
+                step=0.1, key="densidade", format="%.3f",
+                help="Valor positivo em kg/m³. Exemplos: alumínio ≈ 2700; aço ≈ 7850.")
+            modelo = st.selectbox("Distribuição de densidade", ["constante", "linear"],
+                                  format_func={"constante": "Constante", "linear": "Linear em z"}.get,
+                                  key="modelo_densidade")
+            if modelo == "linear":
+                st.session_state.setdefault("a", 0.0)
+                p["modelo_densidade"] = modelo
+                p["a"] = st.slider("Coeficiente a", -0.9, 0.9, step=0.1, key="a")
+                if solido == "esfera":
+                    st.latex(r"\rho(z)=\rho_0(1+az/R)")
+                else:
+                    st.latex(r"\rho(z)=\rho_0[2+a(z-z_c)/h_z]")
+                    st.caption("z_c = metade da altura; h_z = meia altura. Com a = 0, a densidade é 2ρ₀.")
+        with st.container(key="config_grade", border=True):
+            st.markdown("#### 03 / Discretização")
+            p["resolucao"] = st.select_slider("Subdivisões por eixo (n)",
+                                               options=[10, 20, 40], key="resolucao")
+            st.caption("n³ pontos candidatos na caixa cartesiana." if sistema == "cartesiano"
+                       else "n³ pontos médios no domínio paramétrico; todos aceitos.")
+        calcular = st.button("Calcular", type="primary", width="stretch",
+                             help="Executa a integração com os parâmetros selecionados.")
         st.button("Restaurar exemplo", on_click=restaurar, width="stretch")
+        st.caption("Use a seta no topo para recolher os parâmetros e ampliar o laboratório. "
+                   "A seta no cabeçalho reabre a barra.")
     if solido != "esfera" or sistema != "cartesiano" or modelo == "linear":
         p["solido"] = solido
     if sistema != "cartesiano":
@@ -108,14 +118,13 @@ def renderizar_resultados(resultado, validacao):
 
 
 def renderizar_indices(n, nomes=None):
-    st.subheader("Região e célula selecionada")
+    st.subheader("Célula selecionada")
     st.caption(f"Índices de 0 a {n - 1}. A seleção consulta a execução armazenada.")
     if nomes is not None:
         st.caption("Direções paramétricas (i, j, k): " + ", ".join(nomes))
-    colunas = st.columns(3)
-    indices = tuple(int(col.number_input(nome, min_value=0, max_value=n - 1,
-                                        step=1, key=f"indice_{nome}"))
-                    for col, nome in zip(colunas, ("i", "j", "k")))
+    indices = tuple(int(st.number_input(f"Índice {nome}", min_value=0, max_value=n - 1,
+                                       step=1, key=f"indice_{nome}"))
+                    for nome in ("i", "j", "k"))
     mostrar = st.checkbox("Mostrar pontos de amostragem", value=True)
     return indices, mostrar
 
@@ -149,7 +158,7 @@ def renderizar_explicacao(resultado):
     if "sistema" in resultado["parametros"]:
         return renderizar_explicacao_curvilinea(resultado)
     p, g = resultado["parametros"], resultado["grandezas"]
-    with st.expander("Como o computador calculou?", expanded=False):
+    with st.expander("Como o computador calculou?", expanded=True):
         st.markdown("**1. Região de integração.** " + NOMES[p.get("solido", "esfera")])
         st.latex(DOMINIOS[p.get("solido", "esfera")])
         st.markdown("**2. Discretização.** O domínio da caixa é subdividido em n intervalos por eixo.")
@@ -224,7 +233,7 @@ def renderizar_inspetor_curvilineo(celula):
 def renderizar_explicacao_curvilinea(resultado):
     p, g = resultado["parametros"], resultado["grandezas"]
     grade = resultado["discretizacao"]
-    with st.expander("Como o computador calculou?", expanded=False):
+    with st.expander("Como o computador calculou?", expanded=True):
         st.markdown("**1. Região de integração.** " + NOMES[p["solido"]])
         if p["sistema"] == "esferico":
             st.latex(r"0\le s\le R,\quad 0\le\theta\le2\pi,\quad 0\le\phi\le\pi")

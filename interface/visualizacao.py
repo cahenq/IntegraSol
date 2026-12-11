@@ -5,8 +5,8 @@ from itertools import product
 import numpy as np
 import plotly.graph_objects as go
 
-AZUL = "#2463A0"
-LARANJA = "#BC5C18"
+AZUL = "#356A83"
+LARANJA = "#A5572E"
 
 
 def criar_superficie_esfera(raio):
@@ -41,7 +41,7 @@ def criar_pontos_amostragem(resultado, indices):
         grade = resultado["discretizacao"]
         rho = grade["densidades"].ravel()[indices]
         dados = np.column_stack((ijk, rho))
-        marker = dict(size=2, color=rho, colorscale="Blues", opacity=0.8,
+        marker = dict(size=2, color=rho, colorscale="Cividis", opacity=0.85,
                       showscale=True, colorbar=dict(title="ρ (kg/m³)", thickness=12))
         hover_rho = "<br>ρ=%{customdata[3]:.3f} kg/m³"
     return go.Scatter3d(
