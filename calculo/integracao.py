@@ -11,6 +11,8 @@ from .coordenadas import (
     jacobiano_cartesiano,
 )
 
+from .densidade import avaliar_densidade, parametros_densidade
+
 from .geometria import (
     validar_raio,
     validar_dimensao,
@@ -177,10 +179,8 @@ def integrar_grade(parametros, grade, inicio):
                 grade["passos"],
             )
 
-        contribuicoes = calcular_contribuicoes(
-            pesos,
-            parametros["densidade"],
-        )
+        densidades = avaliar_densidade(grade["pontos"], parametros)
+        contribuicoes = calcular_contribuicoes(pesos, densidades)
 
         volume = calcular_volume(pesos)
         massa = calcular_massa(contribuicoes)
@@ -203,6 +203,7 @@ def integrar_grade(parametros, grade, inicio):
     grade.update(
         pesos=pesos,
         contribuicoes=contribuicoes,
+        densidades=densidades,
     )
 
     return {
@@ -249,6 +250,8 @@ def integrar_cartesiano(
     raio=None,
     altura=None,
     lado=None,
+    modelo_densidade="constante",
+    a=0.0,
 ):
     """Integra um sólido em coordenadas cartesianas."""
 
@@ -315,6 +318,7 @@ def integrar_cartesiano(
     else:
         raise ValueError(f"Sólido desconhecido: {solido}")
 
+    parametros.update(parametros_densidade(modelo_densidade, a))
     grade = gerar_grade_cartesiana(
         limites, resolucao, pertence
     )
@@ -360,7 +364,7 @@ def inspecionar_celula(resultado, i, j, k):
         "dv_caixa": elemento_volume_cartesiano(
             *grade["passos"]
         ),
-        "densidade": parametros["densidade"],
+        "densidade": float(grade["densidades"][indices]) if "densidades" in grade else parametros["densidade"],
         "contribuicao_massa": dm,
         "contribuicoes_momentos": tuple(
             float(x * dm) for x in ponto
@@ -500,6 +504,8 @@ def integrar_curvilineo(
     *,
     raio=None,
     altura=None,
+    modelo_densidade="constante",
+    a=0.0,
 ):
     """Integra um sólido em coordenadas curvilíneas."""
 
@@ -534,6 +540,7 @@ def integrar_curvilineo(
         altura = validar_dimensao(altura, "Altura")
         parametros["altura"] = altura
 
+    parametros.update(parametros_densidade(modelo_densidade, a))
     grade = gerar_grade_curvilinea(
         solido,
         sistema,
@@ -590,7 +597,7 @@ def inspecionar_celula_curvilinea(resultado, indices):
         "pertence": bool(grade["mascara"][indices]),
         "peso": peso,
         "dv_aproximado": jacobiano * float(np.prod(passos)),
-        "densidade": p["densidade"],
+        "densidade": float(grade["densidades"][indices]) if "densidades" in grade else p["densidade"],
         "contribuicao_massa": dm,
         "contribuicoes_momentos": tuple(
             float(x * dm) for x in ponto

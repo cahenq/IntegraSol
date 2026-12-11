@@ -53,16 +53,28 @@ def renderizar_parametros(restaurar):
                 p["altura"] = st.number_input("Altura H (m)", 0.5, 5.0,
                                              step=0.1, key="altura", format="%.2f")
         p["densidade"] = st.number_input(
-            "Densidade ρ₀ (kg/m³)", min_value=0.001, max_value=None,
+            "Densidade de referência ρ₀ (kg/m³)", min_value=0.001, max_value=None,
             step=0.1, key="densidade", format="%.3f",
             help="Valor positivo em kg/m³. Exemplos: alumínio ≈ 2700; aço ≈ 7850.")
+        modelo = st.selectbox("Distribuição de densidade", ["constante", "linear"],
+                              format_func={"constante": "Constante", "linear": "Linear em z"}.get,
+                              key="modelo_densidade")
+        if modelo == "linear":
+            st.session_state.setdefault("a", 0.0)
+            p["modelo_densidade"] = modelo
+            p["a"] = st.slider("Coeficiente a", -0.9, 0.9, step=0.1, key="a")
+            if solido == "esfera":
+                st.latex(r"\rho(z)=\rho_0(1+az/R)")
+            else:
+                st.latex(r"\rho(z)=\rho_0[2+a(z-z_c)/h_z]")
+                st.caption("z_c = metade da altura; h_z = meia altura. Com a = 0, a densidade é 2ρ₀.")
         p["resolucao"] = st.select_slider("Subdivisões por eixo (n)",
                                            options=[10, 20, 40], key="resolucao")
         st.caption("n³ pontos candidatos na caixa cartesiana." if sistema == "cartesiano"
                    else "n³ pontos médios no domínio paramétrico; todos aceitos.")
         calcular = st.button("Calcular", type="primary", width="stretch")
         st.button("Restaurar exemplo", on_click=restaurar, width="stretch")
-    if solido != "esfera" or sistema != "cartesiano":
+    if solido != "esfera" or sistema != "cartesiano" or modelo == "linear":
         p["solido"] = solido
     if sistema != "cartesiano":
         p["sistema"] = sistema
@@ -77,6 +89,14 @@ def renderizar_resultados(resultado, validacao):
     st.caption("Execução exibida: " + " · ".join([
         NOMES[p.get("solido", "esfera")], SISTEMAS[p.get("sistema", "cartesiano")], *dimensoes,
         f"ρ₀ = {numero(p['densidade'], 3)} kg/m³", f"n = {p['resolucao']}"]))
+    if p.get("modelo_densidade") == "linear":
+        st.caption(f"Densidade linear · a = {numero(p['a'], 2)}")
+        grade = resultado["discretizacao"]
+        locais = grade["densidades"][grade["mascara"]]
+        st.caption(f"Densidade nas amostras aceitas: {numero(float(locais.min()), 3)} a "
+                   f"{numero(float(locais.max()), 3)} kg/m³")
+    else:
+        st.caption("Densidade constante")
     colunas = st.columns(3)
     colunas[0].metric("Volume aproximado (m³)", numero(g["volume"]))
     colunas[1].metric("Massa aproximada (kg)", numero(g["massa"]))
@@ -115,8 +135,8 @@ def renderizar_inspetor(celula):
         ("Indicador χE", str(int(celula["pertence"])), "1"),
         ("Elemento da caixa ΔxΔyΔz", numero(celula["dv_caixa"]), "m³"),
         ("Peso w", numero(celula["peso"]), "m³"),
-        ("Densidade ρ₀", numero(celula["densidade"]), "kg/m³"),
-        ("Contribuição Δm = ρ₀w", numero(celula["contribuicao_massa"]), "kg"),
+        ("Densidade local ρ(z)", numero(celula["densidade"]), "kg/m³"),
+        ("Contribuição Δm = ρ(z)w", numero(celula["contribuicao_massa"]), "kg"),
         ("Parcelas (xΔm, yΔm, zΔm)", "; ".join(numero(x) for x in celula["contribuicoes_momentos"]), "kg·m"),
     ]
     st.dataframe([{"Grandeza": g, "Valor": v, "Unidade": u} for g, v, u in linhas],
@@ -136,7 +156,8 @@ def renderizar_explicacao(resultado):
         st.latex(r"\Delta x=\frac{x_{max}-x_{min}}{n},\quad x_i=x_{min}+(i+\tfrac12)\Delta x")
         st.caption("Passos desta execução (m): " + "; ".join(numero(x) for x in resultado["discretizacao"]["passos"]))
         st.markdown("**3. Contribuição.** O indicador vale 1 dentro do sólido e 0 fora; |J| = 1.")
-        st.latex(r"w_{ijk}=\chi_E(x_i,y_j,z_k)\Delta x\Delta y\Delta z,\quad \Delta m=\rho_0w_{ijk}")
+        st.latex(r"w_{ijk}=\chi_E(x_i,y_j,z_k)\Delta x\Delta y\Delta z,\quad \Delta m=\rho(z_{ijk})w_{ijk}")
+        renderizar_lei_densidade(p)
         st.markdown("**4. Soma e centro de massa.**")
         st.latex(r"V_n=\sum_{ijk}w_{ijk},\quad M_n=\sum_{ijk}\Delta m_{ijk}")
         st.latex(r"Q_x=\sum x_i\Delta m,\quad Q_y=\sum y_j\Delta m,\quad Q_z=\sum z_k\Delta m")
@@ -190,8 +211,8 @@ def renderizar_inspetor_curvilineo(celula):
         ("Jacobiano geométrico |J|", numero(celula["jacobiano_geometrico"]), "m²" if esf else "m"),
         ("Jacobiano efetivo |J|", numero(celula["jacobiano"]), "m²" if esf or cone else "m"),
         ("Peso (ΔV aproximado)", numero(celula["peso"]), "m³"),
-        ("Densidade ρ₀", numero(celula["densidade"]), "kg/m³"),
-        ("Contribuição Δm = ρ₀w", numero(celula["contribuicao_massa"]), "kg"),
+        ("Densidade local ρ(z)", numero(celula["densidade"]), "kg/m³"),
+        ("Contribuição Δm = ρ(z)w", numero(celula["contribuicao_massa"]), "kg"),
         ("Parcelas (xΔm, yΔm, zΔm)", tripla(celula["contribuicoes_momentos"]), "kg·m"),
     ]
     st.dataframe([{"Grandeza": g, "Valor": v, "Unidade": u} for g,v,u in linhas],
@@ -221,8 +242,19 @@ def renderizar_explicacao_curvilinea(resultado):
         st.write("Passos: " + "; ".join(f"Δ{nome} = {numero(h)}" for nome,h in zip(grade["nomes_parametros"],grade["passos"])))
         st.markdown("**3. Contribuição.** Todos os pontos pertencem ao domínio. "
                     "O Jacobiano efetivo é avaliado em cada ponto médio.")
-        st.latex(r"w_{ijk}=|J_{ef}(q_{ijk})|\Delta q_1\Delta q_2\Delta q_3,\quad \Delta m=\rho_0w_{ijk}")
+        st.latex(r"w_{ijk}=|J_{ef}(q_{ijk})|\Delta q_1\Delta q_2\Delta q_3,\quad \Delta m=\rho(z_{ijk})w_{ijk}")
+        renderizar_lei_densidade(p)
         st.markdown("**4. Soma e centro de massa.** Os momentos usam coordenadas cartesianas transformadas.")
         st.latex(r"V_n=\sum w_{ijk},\quad M_n=\sum\Delta m,\quad C_n=\frac{\sum (x,y,z)\Delta m}{M_n}")
         st.write("Primeiros momentos (kg·m): " + "; ".join(numero(q) for q in g["momentos"]))
         st.caption("As referências analíticas são usadas somente para comparação.")
+
+
+def renderizar_lei_densidade(p):
+    if p.get("modelo_densidade") != "linear":
+        st.latex(r"\rho(z)=\rho_0")
+    elif p.get("solido", "esfera") == "esfera":
+        st.latex(r"\rho(z)=\rho_0(1+az/R)")
+    else:
+        st.latex(r"\rho(z)=\rho_0[2+a(z-z_c)/h_z]")
+    st.caption("A densidade é avaliada no ponto médio cartesiano de cada célula.")

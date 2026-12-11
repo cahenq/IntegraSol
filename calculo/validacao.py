@@ -64,9 +64,24 @@ def obter_referencias_analiticas(parametros):
     else:
         raise ValueError(f"Sólido desconhecido: {solido}")
 
+    massa = densidade * volume
+    if parametros.get("modelo_densidade") == "linear":
+        a = parametros["a"]
+        if solido == "esfera":
+            centro = (0.0, 0.0, a * raio / 5)
+        elif solido in ("cubo", "cilindro"):
+            h = lado if solido == "cubo" else altura
+            massa = 2 * densidade * volume
+            centro = (centro[0], centro[1], h / 2 + a * h / 12)
+        else:
+            # E[z] = H/4 e Var(z) = 3H²/80 na distribuição uniforme.
+            fator = 2 - a / 2
+            massa = densidade * volume * fator
+            centro = (0.0, 0.0, altura / 4 + 3 * a * altura / (40 * fator))
+
     return {
         "volume": volume,
-        "massa": densidade * volume,
+        "massa": massa,
         "centro": centro,
         "escala": escala,
     }

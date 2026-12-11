@@ -10,6 +10,7 @@ from interface.visualizacao import criar_visualizacao_solido
 def restaurar_exemplo():
     st.session_state.update(solido="esfera", sistema="cartesiano", lado=2.0, altura=3.0,
                             raio=2.0, densidade=1.0, resolucao=40,
+                            modelo_densidade="constante", a=0.0,
                             resultado=None, validacao=None, refinamento=None,
                             indice_i=20, indice_j=20, indice_k=20,
                             calcular_exemplo=True)
@@ -19,6 +20,7 @@ def main():
     st.set_page_config(page_title="IntegraSol | Cálculo III", layout="wide")
     for chave, valor in {"solido": "esfera", "sistema": "cartesiano", "lado": 2.0, "altura": 3.0,
                          "raio": 2.0, "densidade": 1.0, "resolucao": 40,
+                         "modelo_densidade": "constante", "a": 0.0,
                          "resultado": None, "calcular_exemplo": False}.items():
         st.session_state.setdefault(chave, valor)
     ui.renderizar_cabecalho()
@@ -69,7 +71,7 @@ def main():
     ui.renderizar_validacao(st.session_state.validacao, st.session_state.refinamento)
     st.divider()
     st.caption("Protótipo educacional · Núcleo próprio de pontos médios · "
-               "Quatro sólidos · coordenadas cartesianas e curvilíneas · densidade constante · resolução até 40.")
+               "Quatro sólidos · coordenadas cartesianas e curvilíneas · densidade constante ou linear · resolução até 40.")
 
 
 if __name__ == "__main__":

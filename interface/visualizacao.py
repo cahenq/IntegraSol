@@ -34,12 +34,23 @@ def criar_pontos_amostragem(resultado, indices):
     pontos = resultado["discretizacao"]["pontos"].reshape(-1, 3)[indices]
     n = resultado["parametros"]["resolucao"]
     ijk = np.stack(np.unravel_index(indices, (n, n, n)), axis=-1)
+    marker = dict(size=2, color=AZUL, opacity=0.5)
+    dados = ijk
+    hover_rho = ""
+    if resultado["parametros"].get("modelo_densidade") == "linear":
+        grade = resultado["discretizacao"]
+        rho = grade["densidades"].ravel()[indices]
+        dados = np.column_stack((ijk, rho))
+        marker = dict(size=2, color=rho, colorscale="Blues", opacity=0.8,
+                      showscale=True, colorbar=dict(title="ρ (kg/m³)", thickness=12))
+        hover_rho = "<br>ρ=%{customdata[3]:.3f} kg/m³"
     return go.Scatter3d(
-        x=pontos[:, 0], y=pontos[:, 1], z=pontos[:, 2], customdata=ijk,
-        mode="markers", marker=dict(size=2, color=AZUL, opacity=0.5),
+        x=pontos[:, 0], y=pontos[:, 1], z=pontos[:, 2], customdata=dados,
+        mode="markers", marker=marker,
         name="Pontos médios aceitos",
         hovertemplate="i=%{customdata[0]}, j=%{customdata[1]}, k=%{customdata[2]}"
-                      "<br>x=%{x:.4f} m<br>y=%{y:.4f} m<br>z=%{z:.4f} m<extra></extra>")
+                      "<br>x=%{x:.4f} m<br>y=%{y:.4f} m<br>z=%{z:.4f} m"
+                      + hover_rho + "<extra></extra>")
 
 
 def criar_marcador_centro(resultado):
