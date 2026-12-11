@@ -98,3 +98,54 @@ def criar_visualizacao_esfera(resultado, celula, mostrar_pontos=True):
     configurar_cena(figura, p["raio"], str(tuple(p.values())))
     desenhados = (len(indices) if mostrar_pontos else 0) + 1
     return figura, desenhados
+
+
+def criar_superficie_solido(p):
+    solido = p.get("solido", "esfera")
+    if solido == "esfera":
+        return [criar_superficie_esfera(p["raio"])]
+    if solido == "cubo":
+        l = p["lado"]
+        vertices = np.asarray([(0,0,0), (l,0,0), (l,l,0), (0,l,0),
+                               (0,0,l), (l,0,l), (l,l,l), (0,l,l)])
+        faces = np.asarray([(0,2,1),(0,3,2),(4,5,6),(4,6,7),
+                            (0,1,5),(0,5,4),(1,2,6),(1,6,5),
+                            (2,3,7),(2,7,6),(3,0,4),(3,4,7)])
+        return [go.Mesh3d(x=vertices[:,0], y=vertices[:,1], z=vertices[:,2],
+                          i=faces[:,0], j=faces[:,1], k=faces[:,2],
+                          color=AZUL, opacity=0.13, name="Superfície de referência",
+                          showlegend=True, hoverinfo="skip")]
+    r, h = p["raio"], p["altura"]
+    theta, z = np.meshgrid(np.linspace(0, 2*np.pi, 60), np.linspace(0, h, 36))
+    radial = r * (1-z/h) if solido == "cone" else np.full_like(z, r)
+    def superficie(x, y, z, legenda):
+        return go.Surface(x=x, y=y, z=z, colorscale=[[0, AZUL], [1, AZUL]],
+                          showscale=False, opacity=0.13, name="Superfície de referência",
+                          showlegend=legenda, hoverinfo="skip")
+    traces = [superficie(radial*np.cos(theta), radial*np.sin(theta), z, True)]
+    t, rr = np.meshgrid(np.linspace(0, 2*np.pi, 60), np.linspace(0, r, 12))
+    traces.append(superficie(rr*np.cos(t), rr*np.sin(t), np.zeros_like(rr), False))
+    if solido == "cilindro":
+        traces.append(superficie(rr*np.cos(t), rr*np.sin(t), np.full_like(rr, h), False))
+    return traces
+
+
+def criar_visualizacao_solido(resultado, celula, mostrar_pontos=True):
+    p = resultado["parametros"]
+    if p.get("solido", "esfera") == "esfera":
+        return criar_visualizacao_esfera(resultado, celula, mostrar_pontos)
+    indices = selecionar_pontos_visuais(resultado, limite=2999)
+    indices = indices[indices != celula["indice_linear"]]
+    figura = go.Figure(criar_superficie_solido(p))
+    if mostrar_pontos:
+        figura.add_trace(criar_pontos_amostragem(resultado, indices))
+    figura.add_trace(criar_marcador_centro(resultado))
+    figura.add_traces(list(criar_celula_selecionada(celula)))
+    configurar_cena(figura, 1, str(sorted(p.items())))
+    # A escala física não é deformada para preencher a cena.
+    eixos = {}
+    for eixo, (lo, hi) in zip("xyz", resultado["discretizacao"]["limites"]):
+        margem = (hi - lo) * 0.12
+        eixos[eixo + "axis"] = dict(range=[lo-margem, hi+margem])
+    figura.update_layout(scene=dict(aspectmode="data", **eixos))
+    return figura, (len(indices) if mostrar_pontos else 0) + 1

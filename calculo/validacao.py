@@ -131,3 +131,24 @@ def estudo_refinamento(raio, densidade, resultado_atual=None):
                        "erro_absoluto": v["erro_volume_absoluto"],
                        "erro_percentual": 100 * v["erro_volume_relativo"]})
     return linhas
+
+
+def estudo_refinamento_cartesiano(resultado_atual):
+    """Reutiliza a execução atual e mantém a geometria e a densidade fixas."""
+    from .integracao import integrar_cartesiano
+
+    p = resultado_atual["parametros"]
+    if "solido" not in p:
+        return estudo_refinamento(p["raio"], p["densidade"], resultado_atual)
+    linhas = []
+    for n in RESOLUCOES:
+        resultado = (resultado_atual if n == p["resolucao"]
+                     else integrar_cartesiano(**dict(p, resolucao=n)))
+        g, s = resultado["grandezas"], resultado["estatisticas"]
+        v = validar_resultado(resultado)
+        linhas.append({"n": n, "candidatos": s["candidatos"], "aceitos": s["aceitos"],
+                       "volume": g["volume"], "massa": g["massa"],
+                       "referencia_volume": v["volume_referencia"],
+                       "erro_absoluto": v["erro_volume_absoluto"],
+                       "erro_percentual": 100 * v["erro_volume_relativo"]})
+    return linhas
