@@ -1,5 +1,5 @@
 
-"""Integração cartesiana pelo método dos pontos médios."""
+"""Integração múltipla pelo método dos pontos médios."""
 
 from numbers import Integral, Real
 from time import perf_counter
@@ -169,10 +169,13 @@ def integrar_grade(parametros, grade, inicio):
         invalid="ignore",
         under="ignore",
     ):
-        pesos = calcular_pesos(
-            grade["mascara"],
-            grade["passos"],
-        )
+        pesos = grade.get("pesos")
+
+        if pesos is None:
+            pesos = calcular_pesos(
+                grade["mascara"],
+                grade["passos"],
+            )
 
         contribuicoes = calcular_contribuicoes(
             pesos,
@@ -337,6 +340,9 @@ def inspecionar_celula(resultado, i, j, k):
     grade = resultado["discretizacao"]
     parametros = resultado["parametros"]
 
+    if "coordenadas_parametricas" in grade:
+        return inspecionar_celula_curvilinea(resultado, indices)
+
     ponto = grade["pontos"][indices]
     dm = float(grade["contribuicoes"][indices])
 
@@ -375,3 +381,219 @@ def inspecionar_celula(resultado, i, j, k):
         )
 
     return celula
+
+
+def gerar_grade_curvilinea(solido, sistema, raio, altura, n):
+    """Constrói amostras e pesos em coordenadas curvilíneas."""
+
+    from .coordenadas import (
+        cilindricas_para_cartesianas,
+        esfericas_para_cartesianas,
+        jacobiano_cilindrico,
+        jacobiano_esferico,
+    )
+
+    if sistema == "cilindrico" and solido == "cilindro":
+        limites = (
+            (0.0, raio),
+            (0.0, 2 * np.pi),
+            (0.0, altura),
+        )
+        nomes = ("r", "theta", "z")
+
+    elif sistema == "cilindrico" and solido == "cone":
+        limites = (
+            (0.0, 1.0),
+            (0.0, 2 * np.pi),
+            (0.0, altura),
+        )
+        nomes = ("u", "theta", "z")
+
+    elif sistema == "esferico" and solido == "esfera":
+        limites = (
+            (0.0, raio),
+            (0.0, 2 * np.pi),
+            (0.0, np.pi),
+        )
+        nomes = ("s", "theta", "phi")
+
+    else:
+        raise ValueError(
+            "Sistema de coordenadas incompatível com o sólido."
+        )
+
+    eixos = [
+        gerar_pontos_medios(a, b, n)
+        for a, b in limites
+    ]
+
+    passos = tuple(
+        (b - a) / n for a, b in limites
+    )
+
+    a, b, c = np.meshgrid(
+        *eixos, indexing="ij"
+    )
+
+    coordenadas_parametricas = np.stack(
+        (a, b, c), axis=-1
+    )
+
+    if sistema == "cilindrico":
+
+        if solido == "cone":
+            raio_local = raio * (1 - c / altura)
+
+            r = a * raio_local
+
+            jacobiano_geometrico = jacobiano_cilindrico(r)
+
+            # Mudança adicional r = u * raio_local.
+            jacobiano = jacobiano_geometrico * raio_local
+
+        else:
+            r = a
+
+            jacobiano_geometrico = jacobiano_cilindrico(r)
+            jacobiano = jacobiano_geometrico
+
+        pontos = cilindricas_para_cartesianas(r, b, c)
+
+        coordenadas_curvilineas = np.stack(
+            (r, b, c), axis=-1
+        )
+
+    else:
+        pontos = esfericas_para_cartesianas(a, b, c)
+
+        jacobiano = jacobiano_esferico(a, c)
+        jacobiano_geometrico = jacobiano
+
+        coordenadas_curvilineas = coordenadas_parametricas
+
+    mascara = np.ones(
+        (n, n, n), dtype=bool
+    )
+
+    pesos = jacobiano * np.prod(passos)
+
+    return {
+        "sistema": sistema,
+        "pontos": pontos,
+        "coordenadas_curvilineas": coordenadas_curvilineas,
+        "coordenadas_parametricas": coordenadas_parametricas,
+        "nomes_parametros": nomes,
+        "passos": passos,
+        "mascara": mascara,
+        "jacobiano": jacobiano,
+        "jacobiano_geometrico": jacobiano_geometrico,
+        "limites": limites,
+        "pesos": pesos,
+    }
+
+
+def integrar_curvilineo(
+    solido,
+    sistema,
+    densidade,
+    resolucao,
+    *,
+    raio=None,
+    altura=None,
+):
+    """Integra um sólido em coordenadas curvilíneas."""
+
+    inicio = perf_counter()
+
+    combinacoes = {
+        ("cilindro", "cilindrico"),
+        ("cone", "cilindrico"),
+        ("esfera", "esferico"),
+    }
+
+    if (solido, sistema) not in combinacoes:
+        raise ValueError(
+            "Sistema de coordenadas incompatível com o sólido."
+        )
+
+    densidade, resolucao = validar_densidade_resolucao(
+        densidade, resolucao
+    )
+
+    raio = validar_raio(raio)
+
+    parametros = {
+        "solido": solido,
+        "sistema": sistema,
+        "raio": raio,
+        "densidade": densidade,
+        "resolucao": resolucao,
+    }
+
+    if solido in ("cilindro", "cone"):
+        altura = validar_dimensao(altura, "Altura")
+        parametros["altura"] = altura
+
+    grade = gerar_grade_curvilinea(
+        solido,
+        sistema,
+        raio,
+        altura,
+        resolucao,
+    )
+
+    return integrar_grade(parametros, grade, inicio)
+
+
+def inspecionar_celula_curvilinea(resultado, indices):
+    """Retorna os dados reais da contribuição curvilínea."""
+
+    p = resultado["parametros"]
+    grade = resultado["discretizacao"]
+
+    n = p["resolucao"]
+    i, j, k = indices
+
+    ponto = grade["pontos"][indices]
+
+    coordenadas = grade["coordenadas_curvilineas"][indices]
+
+    amostra = grade["coordenadas_parametricas"][indices]
+
+    passos = grade["passos"]
+
+    jacobiano = float(grade["jacobiano"][indices])
+
+    peso = float(grade["pesos"][indices])
+
+    dm = float(grade["contribuicoes"][indices])
+
+    limites = tuple(
+        (float(q - h / 2), float(q + h / 2))
+        for q, h in zip(amostra, passos)
+    )
+
+    return {
+        "solido": p["solido"],
+        "sistema": p["sistema"],
+        "indices": indices,
+        "indice_linear": (i * n + j) * n + k,
+        "ponto": tuple(float(x) for x in ponto),
+        "ponto_curvilineo": tuple(float(x) for x in coordenadas),
+        "ponto_parametrico": tuple(float(x) for x in amostra),
+        "nomes_parametros": grade["nomes_parametros"],
+        "passos": passos,
+        "jacobiano": jacobiano,
+        "jacobiano_geometrico": float(
+            grade["jacobiano_geometrico"][indices]
+        ),
+        "pertence": bool(grade["mascara"][indices]),
+        "peso": peso,
+        "dv_aproximado": jacobiano * float(np.prod(passos)),
+        "densidade": p["densidade"],
+        "contribuicao_massa": dm,
+        "contribuicoes_momentos": tuple(
+            float(x * dm) for x in ponto
+        ),
+        "limites_parametricos": limites,
+    }
